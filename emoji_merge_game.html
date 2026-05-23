@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emoji Merge Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            background: #e0e0e0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            min-height: 80px;
+        }
+
+        .cell:hover {
+            transform: scale(1.05);
+        }
+
+        .cell.filled {
+            background: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell.merged {
+            animation: merge-animation 0.3s ease;
+        }
+
+        @keyframes merge-animation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .game-over-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .game-over h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .game-over p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            font-size: 0.9em;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 500px) {
+            .cell {
+                font-size: 2em;
+                min-height: 60px;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🎮 Emoji Merge</h1>
+        </div>
+
+        <div class="score-board">
+            <div class="score-item">
+                <div class="score-label">Счёт</div>
+                <div class="score-value" id="score">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">Рекорд</div>
+                <div class="score-value" id="best-score">0</div>
+            </div>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="controls">
+            <button onclick="move('up')">⬆️ Вверх</button>
+            <button onclick="move('down')">⬇️ Вниз</button>
+            <button onclick="move('left')">⬅️ Влево</button>
+            <button onclick="move('right')">➡️ Вправо</button>
+            <button onclick="resetGame()">🔄 Новая игра</button>
+        </div>
+
+        <div class="instructions">
+            <strong>Как играть:</strong><br>
+            Используйте кнопки или стрелки на клавиатуре для перемещения смайликов.<br>
+            Когда два одинаковых смайлика сталкиваются, они объединяются в следующий уровень!<br>
+            Цель: достигните самого высокого уровня смайлика! 🏆
+        </div>
+    </div>
+
+    <div class="game-over" id="game-over">
+        <div class="game-over-content">
+            <h2>Игра окончена!</h2>
+            <p>Ваш счёт: <span id="final-score">0</span></p>
+            <button onclick="resetGame()">Играть снова</button>
+        </div>
+    </div>
+
+    <script>
+        // Уровни смайликов (от простого к сложному)
+        const emojis = [
+            '😀', '😃', '😄', '😁', '😆', 
+            '😅', '🤣', '😂', '🙂', '🙃',
+            '😉', '😊', '😇', '🥰', '😍',
+            '🤩', '😘', '😗', '😚', '😙',
+            '🥲', '😋', '😛', '😜', '🤪',
+            '😝', '🤑', '🤗', '🤭', '🤫',
+            '🤔', '🤐', '🤨', '😐', '😑',
+            '😶', '😏', '😒', '🙄', '😬',
+            '🤥', '😌', '😔', '😪', '🤤',
+            '😴', '😷', '🤒', '🤕', '🤢'
+        ];
+
+        let grid = [];
+        let score = 0;
+        let bestScore = localStorage.getItem('emojiMergeBestScore') || 0;
+        const gridSize = 4;
+
+        function initGrid() {
+            grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(0));
+        }
+
+        function addRandomTile() {
+            const emptyCells = [];
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    if (grid[i][j] === 0) {
+                        emptyCells.push({i, j});
+                    }
+                }
+            }
+            
+            if (emptyCells.length > 0) {
+                const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                grid[randomCell.i][randomCell.j] = 1; // Начинаем с первого уровня
+            }
+        }
+
+        function renderGrid() {
+            const gridElement = document.getElementById('grid');
+            gridElement.innerHTML = '';
+            
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    if (grid[i][j] > 0) {
+                        cell.classList.add('filled');
+                        const emojiIndex = Math.min(grid[i][j] - 1, emojis.length - 1);
+                        cell.textContent = emojis[emojiIndex];
+                        
+                        // Цветовая индикация уровня
+                        const level = grid[i][j];
+                        if (level <= 10) {
+                            cell.style.background = `hsl(${200 + level * 10}, 70%, 80%)`;
+                        } else {
+                            cell.style.background = `hsl(${20 + (level - 10) * 15}, 70%, 70%)`;
+                        }
+                    }
+                    
+                    gridElement.appendChild(cell);
+                }
+            }
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('best-score').textContent = bestScore;
+        }
+
+        function slide(row) {
+            // Удаляем нули
+            let arr = row.filter(val => val !== 0);
+            
+            // Объединяем одинаковые
+            for (let i = 0; i < arr.length - 1; i++) {
+                if (arr[i] === arr[i + 1]) {
+                    arr[i] *= 2;
+                    arr[i + 1] = 0;
+                    score += arr[i] * 10;
+                }
+            }
+            
+            // Снова удаляем нули после объединения
+            arr = arr.filter(val => val !== 0);
+            
+            // Дополняем нулями до размера сетки
+            while (arr.length < gridSize) {
+                arr.push(0);
+            }
+            
+            return arr;
+        }
+
+        function move(direction) {
+            let moved = false;
+            const oldGrid = JSON.stringify(grid);
+            
+            if (direction === 'left' || direction === 'right') {
+                for (let i = 0; i < gridSize; i++) {
+                    let row = grid[i].slice();
+                    
+                    if (direction === 'right') {
+                        row.reverse();
+                    }
+                    
+                    row = slide(row);
+                    
+                    if (direction === 'right') {
+                        row.reverse();
+                    }
+                    
+                    grid[i] = row;
+                }
+            } else if (direction === 'up' || direction === 'down') {
+                for (let j = 0; j < gridSize; j++) {
+                    let col = [];
+                    for (let i = 0; i < gridSize; i++) {
+                        col.push(grid[i][j]);
+                    }
+                    
+                    if (direction === 'down') {
+                        col.reverse();
+                    }
+                    
+                    col = slide(col);
+                    
+                    if (direction === 'down') {
+                        col.reverse();
+                    }
+                    
+                    for (let i = 0; i < gridSize; i++) {
+                        grid[i][j] = col[i];
+                    }
+                }
+            }
+            
+            // Проверяем, изменилась ли сетка
+            if (oldGrid !== JSON.stringify(grid)) {
+                addRandomTile();
+                renderGrid();
+                
+                if (isGameOver()) {
+                    showGameOver();
+                }
+            }
+        }
+
+        function isGameOver() {
+            // Проверяем наличие пустых клеток
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    if (grid[i][j] === 0) return false;
+                }
+            }
+            
+            // Проверяем возможность объединения
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    const current = grid[i][j];
+                    
+                    // Проверяем соседа справа
+                    if (j < gridSize - 1 && grid[i][j + 1] === current) {
+                        return false;
+                    }
+                    
+                    // Проверяем соседа снизу
+                    if (i < gridSize - 1 && grid[i + 1][j] === current) {
+                        return false;
+                    }
+                }
+            }
+            
+            return true;
+        }
+
+        function showGameOver() {
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('emojiMergeBestScore', bestScore);
+            }
+            
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('game-over').style.display = 'flex';
+        }
+
+        function resetGame() {
+            initGrid();
+            score = 0;
+            document.getElementById('game-over').style.display = 'none';
+            addRandomTile();
+            addRandomTile();
+            renderGrid();
+        }
+
+        // Обработка нажатий клавиш
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    move('up');
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    move('down');
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    move('left');
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    move('right');
+                    break;
+            }
+        });
+
+        // Инициализация игры
+        resetGame();
+    </script>
+</body>
+</html>
